@@ -44,8 +44,12 @@ $RequiredAssets = @(
     'frame.json',
     'background.json',
     'skills.json',
+    'skills-disabled.json',
     'mastery-effect-active.json',
+    'mastery-effect-disabled.json',
     'group-background.json',
+    'jewel.json',
+    'jewel-radius.json',
     'line.json'
 )
 foreach ($Class in $TreeData.classes) {

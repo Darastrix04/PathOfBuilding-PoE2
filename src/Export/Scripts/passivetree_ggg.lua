@@ -13,7 +13,7 @@ MakeDir(path)
 local fileGGGCloneFolder = basePath
 local assetsFolder = basePath .. "assets"
 local fileAssets = {
-	"frame.json", "background.json", "skills.json", "mastery-effect-active.json", "group-background.json", "line.json"
+	"frame.json", "background.json", "skills.json", "skills-disabled.json", "mastery-effect-active.json", "mastery-effect-disabled.json", "group-background.json", "jewel.json", "jewel-radius.json", "line.json"
 }
 
 local json = require("dkjson")
@@ -38,6 +38,16 @@ local function arcDirection(fromNode, toNode, edge)
 	local cross = v1x * v2y - v1y * v2x
 
 	return cross > 0 and -1 or 1
+end
+
+-- GGG 1.0.0 recipes use item IDs such as "DilutedLiquidGreed".
+-- PoB's existing oil atlas and recipe UI use the base oil names.
+local function normaliseOilName(oil)
+	oil = oil:gsub("^ConcentratedLiquid", "")
+	oil = oil:gsub("^DilutedLiquid", "")
+	oil = oil:gsub("^PotentLiquid", "")
+	oil = oil:gsub("^Liquid", "")
+	return oil
 end
 
 local function CalcOrbitAngles(nodesInOrbit)
@@ -258,7 +268,21 @@ for id, node in pairsSortByKey(data.nodes) do
 		["group"] = node.group,
 		["orbit"] = node.orbit,
 		["skill"] = nodeId,
+		["stringId"] = node.id,
 		["orbitIndex"] = node.orbitIndex,
+		["isBlighted"] = node.isBlighted,
+		["isMultipleChoiceVariant"] = node.isMultipleChoiceVariant,
+		["multipleChoiceParent"] = node.multipleChoiceParent,
+		["variantEffects"] = node.variantEffects,
+		["grantedPassivePoints"] = node.grantedPassivePoints,
+		["passivePointsGranted"] = node.passivePointsGranted,
+		["weaponPassivePointsGranted"] = node.weaponPassivePointsGranted,
+		["grantedSkill"] = node.grantedSkill,
+		["grantedStrength"] = node.grantedStrength,
+		["grantedDexterity"] = node.grantedDexterity,
+		["grantedIntelligence"] = node.grantedIntelligence,
+		["keystonesInRadius"] = node.keystonesInRadius,
+		["hideConnection"] = node.hideConnection,
 		["icon"] = node.icon,
 		["name"] = escapeGGGString(node.name),
 		["isNotable"] = node.isNotable,
@@ -320,6 +344,15 @@ for id, node in pairsSortByKey(data.nodes) do
 	if node.flavourText and #node.flavourText > 0 then
 		nodeData.flavourText = table.concat(node.flavourText, '\\n')
 	end
+	-- preserve anoint recipes while converting GGG oil item IDs to PoB's oil names
+	if node.recipe and #node.recipe > 0 then
+		nodeData.recipe = { }
+		for _, oil in ipairs(node.recipe) do
+			local oilName = normaliseOilName(oil)
+			table.insert(nodeData.recipe, oilName)
+		end
+	end
+
 	-- build node stats
 	if node.stats and #node.stats > 0 then
 		nodeData.stats = { }
@@ -706,7 +739,49 @@ for _, strFile in ipairs(fileAssets) do
 		end
 	end
 end
--- build orbits info
+-- Reuse the existing PoB oil atlas. GGG 1.0.0 recipe IDs are normalised
+-- to the same 13 oil names used by the atlas and the tree tooltip renderer.
+local oilAtlasName = "oils_108_108_RGBA.dds.zst"
+local oldTreeFile, oldTreeErr = io.open(basePath .. "0_5\\tree.lua", "r")
+if oldTreeFile == nil then
+	printf("Unable to read the existing 0_5 tree data needed for the oil atlas")
+	printf(oldTreeErr)
+	return
+end
+local oldTreeText = oldTreeFile:read("*a")
+oldTreeFile:close()
+local oldTreeChunk, oldTreeLoadErr = loadstring(oldTreeText)
+if oldTreeChunk == nil then
+	printf("Unable to load the existing 0_5 tree data for the oil atlas")
+	printf(oldTreeLoadErr)
+	return
+end
+local oldTree = oldTreeChunk()
+local oilCoords = oldTree.ddsCoords and oldTree.ddsCoords[oilAtlasName]
+if oilCoords == nil then
+	printf("The existing 0_5 tree data does not contain the oil atlas coordinates")
+	return
+end
+tree.ddsCoords[oilAtlasName] = oilCoords
+local copiedOilAtlas, oilCopyErr = copyFile(basePath .. "0_5\\" .. oilAtlasName, path .. oilAtlasName)
+if not copiedOilAtlas then
+	printf("Unable to copy the existing oil atlas into the new tree version")
+	printf(oilCopyErr)
+	return
+end
+
+-- Verify every converted recipe oil exists in the atlas before writing tree.lua.
+for _, nodeData in pairs(tree.nodes) do
+	if nodeData.recipe then
+		for _, oilName in ipairs(nodeData.recipe) do
+			if oilCoords[oilName] == nil then
+				printf("Missing oil atlas entry for recipe oil " .. oilName)
+				return
+			end
+		end
+	end
+end
+
 -- Connector sprites now come from line.webp via spriteCoords aliases above.
 -- Keep this empty so the old, non-existent per-connector PNG files are not loaded.
 tree.assets = { }
