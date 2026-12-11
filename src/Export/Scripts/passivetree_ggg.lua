@@ -50,6 +50,12 @@ local function normaliseOilName(oil)
 	return oil
 end
 
+-- GGG uses JSON null IDs for inactive placeholder nodes. Only nodes with a
+-- non-empty string ID are part of the active passive tree.
+local function isActiveNode(node)
+	return type(node) == "table" and type(node.id) == "string" and node.id ~= ""
+end
+
 local function CalcOrbitAngles(nodesInOrbit)
 	local orbitAngles = { }
 
@@ -241,8 +247,8 @@ for groupId, group in pairsSortByKey(data.groups) do
 		["nodes"] = { },
 	}
 	for _, node in ipairs(group.nodes) do
-		if not data.nodes[node] or data.nodes[node].id == nil then
-			printf("Skipping node " .. node .. " not id found")
+		if not isActiveNode(data.nodes[node]) then
+			printf("Skipping inactive node " .. tostring(node) .. " without a string ID")
 			goto nextGroupNode
 		end
 		table.insert(groupData.nodes, tonumber(node))
@@ -258,8 +264,8 @@ local ascendancyGroups = { }
 local classesNodeIds = { }
 
 for id, node in pairsSortByKey(data.nodes) do
-	if node.id == nil then
-		printf("Node with id " .. id .. " has no id, skipping")
+	if not isActiveNode(node) then
+		printf("Node with id " .. tostring(id) .. " is inactive or has no string ID, skipping")
 		goto nextNode
 	end
 
@@ -416,8 +422,8 @@ for id, node in pairsSortByKey(data.nodes) do
 			goto nextOrbit
 		end
 
-		-- Skip nodes that GGG marks as inactive.
-		if targetNode.id == null then
+		-- Skip nodes that GGG marks as inactive with a null/missing string ID.
+		if not isActiveNode(targetNode) then
 			goto nextOrbit
 		end
 
