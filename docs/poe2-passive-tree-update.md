@@ -15,7 +15,7 @@ This refresh is pinned to the official [Grinding Gear Games PoE2 passive-tree ex
 
 3. Launch the Path of Building executable from this source checkout, not your normal installed copy.
 4. Open the Export/Data screen, click **Scripts >>**, and double-click **passivetree_ggg**.
-5. Wait for the script to report **Done**. It writes the generated data to \`src\TreeData\1_0\tree.lua\`, copies the required WebP atlases into \`src\TreeData\1_0\`, and only then adds version \`1_0\` to \`src\GameVersions.lua\`.
+5. Wait for the script to report **Done**. It writes the generated data to \`src\TreeData\1_0\tree.lua\`, copies the required WebP atlases (including the connector atlas) into \`src\TreeData\1_0\`, and only then adds version \`1_0\` to \`src\GameVersions.lua\`.
 6. Close and restart the source checkout. The tree version selector should now offer **1.0.0**.
 
 ## Validation before committing
@@ -29,5 +29,7 @@ This refresh is pinned to the official [Grinding Gear Games PoE2 passive-tree ex
 Only after those checks pass, commit \`src\TreeData/1_0\` and \`src/GameVersions.lua\` to this feature branch. The downloaded root \`src\TreeData/data.json\` and \`src\TreeData/assets\` are converter inputs; they do not need to be committed.
 
 ## Converter compatibility note
+
+GGG's 1.0.0 export also consolidates connector artwork into the `line.webp` atlas; the converter adds the `line.json` frames and aliases them to PoB's three connector namespaces. It no longer relies on the old per-connector PNG files.
 
 GGG's 1.0.0 export no longer provides the old \`node.edges\` / \`data.edges\` arrays. Curved-edge metadata is now supplied sparsely in each node's \`connections\` array, while \`node.out\` remains the complete adjacency list. The converter now maps this metadata by target node and treats links without explicit arc metadata as straight connectors. A legacy edge-array fallback remains for older exports.

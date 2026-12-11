@@ -10,7 +10,7 @@ local fileTree = path .. "tree.lua"
 local fileGGGCloneFolder = basePath
 local assetsFolder = basePath .. "assets"
 local fileAssets = {
-	"frame.json", "background.json", "skills.json", "mastery-effect-active.json", "group-background.json"
+	"frame.json", "background.json", "skills.json", "mastery-effect-active.json", "group-background.json", "line.json"
 }
 
 local json = require("dkjson")
@@ -685,288 +685,28 @@ for _, strFile in ipairs(fileAssets) do
 		end
 		local frame = frameData.frame
 		local internalName = b or a
-		tree.spriteCoords[fileNameMeta][internalName] = {
+		local coords = {
 			x = frame.x,
 			y = frame.y,
 			w = frame.w,
 			h = frame.h
 		}
+		tree.spriteCoords[fileNameMeta][internalName] = coords
+
+		-- GGG 1.0.0 packs connector art into line.webp. PoB expects the
+		-- same connector names with Character/CharacterAscendancy/
+		-- CharacterPlanned prefixes, so expose aliases for all three.
+		if a == "line" then
+			tree.spriteCoords[fileNameMeta]["Character" .. internalName] = coords
+			tree.spriteCoords[fileNameMeta]["CharacterAscendancy" .. internalName] = coords
+			tree.spriteCoords[fileNameMeta]["CharacterPlanned" .. internalName] = coords
+		end
 	end
 end
 -- build orbits info
-tree.assets={
-	CharacterAscendancyLineConnectorActive={
-		[1]="CharacterAscendancy_orbit_intermediateactive0.png"
-	},
-	CharacterAscendancyLineConnectorIntermediate={
-		[1]="CharacterAscendancy_orbit_intermediate0.png"
-	},
-	CharacterAscendancyLineConnectorNormal={
-		[1]="CharacterAscendancy_orbit_normal0.png"
-	},
-	CharacterAscendancyOrbit1Active={
-		[1]="CharacterAscendancy_orbit_intermediateactive9.png"
-	},
-	CharacterAscendancyOrbit1Intermediate={
-		[1]="CharacterAscendancy_orbit_intermediate9.png"
-	},
-	CharacterAscendancyOrbit1Normal={
-		[1]="CharacterAscendancy_orbit_normal9.png"
-	},
-	CharacterAscendancyOrbit2Active={
-		[1]="CharacterAscendancy_orbit_intermediateactive8.png"
-	},
-	CharacterAscendancyOrbit2Intermediate={
-		[1]="CharacterAscendancy_orbit_intermediate8.png"
-	},
-	CharacterAscendancyOrbit2Normal={
-		[1]="CharacterAscendancy_orbit_normal8.png"
-	},
-	CharacterAscendancyOrbit3Active={
-		[1]="CharacterAscendancy_orbit_intermediateactive6.png"
-	},
-	CharacterAscendancyOrbit3Intermediate={
-		[1]="CharacterAscendancy_orbit_intermediate6.png"
-	},
-	CharacterAscendancyOrbit3Normal={
-		[1]="CharacterAscendancy_orbit_normal6.png"
-	},
-	CharacterAscendancyOrbit4Active={
-		[1]="CharacterAscendancy_orbit_intermediateactive5.png"
-	},
-	CharacterAscendancyOrbit4Intermediate={
-		[1]="CharacterAscendancy_orbit_intermediate5.png"
-	},
-	CharacterAscendancyOrbit4Normal={
-		[1]="CharacterAscendancy_orbit_normal5.png"
-	},
-	CharacterAscendancyOrbit5Active={
-		[1]="CharacterAscendancy_orbit_intermediateactive4.png"
-	},
-	CharacterAscendancyOrbit5Intermediate={
-		[1]="CharacterAscendancy_orbit_intermediate4.png"
-	},
-	CharacterAscendancyOrbit5Normal={
-		[1]="CharacterAscendancy_orbit_normal4.png"
-	},
-	CharacterAscendancyOrbit6Active={
-		[1]="CharacterAscendancy_orbit_intermediateactive3.png"
-	},
-	CharacterAscendancyOrbit6Intermediate={
-		[1]="CharacterAscendancy_orbit_intermediate3.png"
-	},
-	CharacterAscendancyOrbit6Normal={
-		[1]="CharacterAscendancy_orbit_normal3.png"
-	},
-	CharacterAscendancyOrbit7Active={
-		[1]="CharacterAscendancy_orbit_intermediateactive7.png"
-	},
-	CharacterAscendancyOrbit7Intermediate={
-		[1]="CharacterAscendancy_orbit_intermediate7.png"
-	},
-	CharacterAscendancyOrbit7Normal={
-		[1]="CharacterAscendancy_orbit_normal7.png"
-	},
-	CharacterAscendancyOrbit8Active={
-		[1]="CharacterAscendancy_orbit_intermediateactive2.png"
-	},
-	CharacterAscendancyOrbit8Intermediate={
-		[1]="CharacterAscendancy_orbit_intermediate2.png"
-	},
-	CharacterAscendancyOrbit8Normal={
-		[1]="CharacterAscendancy_orbit_normal2.png"
-	},
-	CharacterAscendancyOrbit9Active={
-		[1]="CharacterAscendancy_orbit_intermediateactive1.png"
-	},
-	CharacterAscendancyOrbit9Intermediate={
-		[1]="CharacterAscendancy_orbit_intermediate1.png"
-	},
-	CharacterAscendancyOrbit9Normal={
-		[1]="CharacterAscendancy_orbit_normal1.png"
-	},
-	CharacterLineConnectorActive={
-		[1]="Character_orbit_intermediateactive0.png"
-	},
-	CharacterLineConnectorIntermediate={
-		[1]="Character_orbit_intermediate0.png"
-	},
-	CharacterLineConnectorNormal={
-		[1]="Character_orbit_normal0.png"
-	},
-	CharacterOrbit1Active={
-		[1]="Character_orbit_intermediateactive9.png"
-	},
-	CharacterOrbit1Intermediate={
-		[1]="Character_orbit_intermediate9.png"
-	},
-	CharacterOrbit1Normal={
-		[1]="Character_orbit_normal9.png"
-	},
-	CharacterOrbit2Active={
-		[1]="Character_orbit_intermediateactive8.png"
-	},
-	CharacterOrbit2Intermediate={
-		[1]="Character_orbit_intermediate8.png"
-	},
-	CharacterOrbit2Normal={
-		[1]="Character_orbit_normal8.png"
-	},
-	CharacterOrbit3Active={
-		[1]="Character_orbit_intermediateactive6.png"
-	},
-	CharacterOrbit3Intermediate={
-		[1]="Character_orbit_intermediate6.png"
-	},
-	CharacterOrbit3Normal={
-		[1]="Character_orbit_normal6.png"
-	},
-	CharacterOrbit4Active={
-		[1]="Character_orbit_intermediateactive5.png"
-	},
-	CharacterOrbit4Intermediate={
-		[1]="Character_orbit_intermediate5.png"
-	},
-	CharacterOrbit4Normal={
-		[1]="Character_orbit_normal5.png"
-	},
-	CharacterOrbit5Active={
-		[1]="Character_orbit_intermediateactive4.png"
-	},
-	CharacterOrbit5Intermediate={
-		[1]="Character_orbit_intermediate4.png"
-	},
-	CharacterOrbit5Normal={
-		[1]="Character_orbit_normal4.png"
-	},
-	CharacterOrbit6Active={
-		[1]="Character_orbit_intermediateactive3.png"
-	},
-	CharacterOrbit6Intermediate={
-		[1]="Character_orbit_intermediate3.png"
-	},
-	CharacterOrbit6Normal={
-		[1]="Character_orbit_normal3.png"
-	},
-	CharacterOrbit7Active={
-		[1]="Character_orbit_intermediateactive7.png"
-	},
-	CharacterOrbit7Intermediate={
-		[1]="Character_orbit_intermediate7.png"
-	},
-	CharacterOrbit7Normal={
-		[1]="Character_orbit_normal7.png"
-	},
-	CharacterOrbit8Active={
-		[1]="Character_orbit_intermediateactive2.png"
-	},
-	CharacterOrbit8Intermediate={
-		[1]="Character_orbit_intermediate2.png"
-	},
-	CharacterOrbit8Normal={
-		[1]="Character_orbit_normal2.png"
-	},
-	CharacterOrbit9Active={
-		[1]="Character_orbit_intermediateactive1.png"
-	},
-	CharacterOrbit9Intermediate={
-		[1]="Character_orbit_intermediate1.png"
-	},
-	CharacterOrbit9Normal={
-		[1]="Character_orbit_normal1.png"
-	},
-	CharacterPlannedLineConnectorActive={
-		[1]="CharacterPlanned_orbit_intermediateactive0.png"
-	},
-	CharacterPlannedLineConnectorIntermediate={
-		[1]="CharacterPlanned_orbit_intermediate0.png"
-	},
-	CharacterPlannedLineConnectorNormal={
-		[1]="CharacterPlanned_orbit_normal0.png"
-	},
-	CharacterPlannedOrbit1Active={
-		[1]="CharacterPlanned_orbit_intermediateactive9.png"
-	},
-	CharacterPlannedOrbit1Intermediate={
-		[1]="CharacterPlanned_orbit_intermediate9.png"
-	},
-	CharacterPlannedOrbit1Normal={
-		[1]="CharacterPlanned_orbit_normal9.png"
-	},
-	CharacterPlannedOrbit2Active={
-		[1]="CharacterPlanned_orbit_intermediateactive8.png"
-	},
-	CharacterPlannedOrbit2Intermediate={
-		[1]="CharacterPlanned_orbit_intermediate8.png"
-	},
-	CharacterPlannedOrbit2Normal={
-		[1]="CharacterPlanned_orbit_normal8.png"
-	},
-	CharacterPlannedOrbit3Active={
-		[1]="CharacterPlanned_orbit_intermediateactive6.png"
-	},
-	CharacterPlannedOrbit3Intermediate={
-		[1]="CharacterPlanned_orbit_intermediate6.png"
-	},
-	CharacterPlannedOrbit3Normal={
-		[1]="CharacterPlanned_orbit_normal6.png"
-	},
-	CharacterPlannedOrbit4Active={
-		[1]="CharacterPlanned_orbit_intermediateactive5.png"
-	},
-	CharacterPlannedOrbit4Intermediate={
-		[1]="CharacterPlanned_orbit_intermediate5.png"
-	},
-	CharacterPlannedOrbit4Normal={
-		[1]="CharacterPlanned_orbit_normal5.png"
-	},
-	CharacterPlannedOrbit5Active={
-		[1]="CharacterPlanned_orbit_intermediateactive4.png"
-	},
-	CharacterPlannedOrbit5Intermediate={
-		[1]="CharacterPlanned_orbit_intermediate4.png"
-	},
-	CharacterPlannedOrbit5Normal={
-		[1]="CharacterPlanned_orbit_normal4.png"
-	},
-	CharacterPlannedOrbit6Active={
-		[1]="CharacterPlanned_orbit_intermediateactive3.png"
-	},
-	CharacterPlannedOrbit6Intermediate={
-		[1]="CharacterPlanned_orbit_intermediate3.png"
-	},
-	CharacterPlannedOrbit6Normal={
-		[1]="CharacterPlanned_orbit_normal3.png"
-	},
-	CharacterPlannedOrbit7Active={
-		[1]="CharacterPlanned_orbit_intermediateactive7.png"
-	},
-	CharacterPlannedOrbit7Intermediate={
-		[1]="CharacterPlanned_orbit_intermediate7.png"
-	},
-	CharacterPlannedOrbit7Normal={
-		[1]="CharacterPlanned_orbit_normal7.png"
-	},
-	CharacterPlannedOrbit8Active={
-		[1]="CharacterPlanned_orbit_intermediateactive2.png"
-	},
-	CharacterPlannedOrbit8Intermediate={
-		[1]="CharacterPlanned_orbit_intermediate2.png"
-	},
-	CharacterPlannedOrbit8Normal={
-		[1]="CharacterPlanned_orbit_normal2.png"
-	},
-	CharacterPlannedOrbit9Active={
-		[1]="CharacterPlanned_orbit_intermediateactive1.png"
-	},
-	CharacterPlannedOrbit9Intermediate={
-		[1]="CharacterPlanned_orbit_intermediate1.png"
-	},
-	CharacterPlannedOrbit9Normal={
-		[1]="CharacterPlanned_orbit_normal1.png"
-	}
-}
-
+-- Connector sprites now come from line.webp via spriteCoords aliases above.
+-- Keep this empty so the old, non-existent per-connector PNG files are not loaded.
+tree.assets = { }
 printf("Generating lua tree file")
 local out, err = io.open(fileTree, "w")
 if out == nil then

@@ -45,7 +45,8 @@ $RequiredAssets = @(
     'background.json',
     'skills.json',
     'mastery-effect-active.json',
-    'group-background.json'
+    'group-background.json',
+    'line.json'
 )
 foreach ($Class in $TreeData.classes) {
     if ($Class.ascendancies -and $Class.ascendancies.Count -gt 0) {
