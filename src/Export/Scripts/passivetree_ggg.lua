@@ -1,11 +1,12 @@
 local basePath = GetWorkDir() .. "/../TreeData/"
-local version = "0_5"
+local version = "1_0"
 local path = basePath .. version .. "/"
 local fileTree = path .. "tree.lua"
 
--- Copy data.json and the assets folder from
--- https://github.com/grindinggear/poe2-skilltree-export/tree/main
--- into TreeData before running this script.
+-- Copy data.json and the assets folder from the pinned GGG export release
+-- https://github.com/grindinggear/poe2-skilltree-export/tree/1.0.0
+-- into TreeData before running this script. The helper script
+-- tools/Update-PoE2PassiveTree.ps1 performs this download and validation.
 local fileGGGCloneFolder = basePath
 local assetsFolder = basePath .. "assets"
 local fileAssets = {
@@ -359,36 +360,45 @@ for id, node in pairsSortByKey(data.nodes) do
 	end
 
 	-- build connections
-	local lengthIn, lengthOut, lengthEdge = #node["in"], #node["out"], #node.edges
-	local nodeInCount = lengthEdge - (lengthIn + lengthOut) + lengthIn
-	for index, nodeIdOut in ipairs(node.out) do
-		local edgeIndex = node.edges[nodeInCount + index] + 1
-		local orbitDataSearch = data.edges[edgeIndex]
-		if orbitDataSearch == nil then
-			printf("Edge index " ..  index .. " for " .. nodeIdOut .. " from " .. nodeId .. " not found")
+	-- GGG's 1.0.0 export stores curved-edge metadata in node.connections.
+	-- The older node.edges + data.edges layout is retained as a fallback so
+	-- this generator can still process earlier exports if needed.
+	local connectionByTarget = { }
+	for _, connection in ipairs(node.connections or { }) do
+		connectionByTarget[tostring(connection.to)] = connection
+	end
+
+	local nodeInCount = 0
+	if node.edges and data.edges then
+		nodeInCount = #node.edges - #(node.out or { })
+	end
+
+	for index, nodeIdOut in ipairs(node.out or { }) do
+		local targetNode = data.nodes[tostring(nodeIdOut)]
+		if targetNode == nil then
+			printf("Skipping missing connection target " .. tostring(nodeIdOut) .. " from " .. tostring(nodeId))
 			goto nextOrbit
 		end
 
-		local fromId = tonumber(orbitDataSearch.from == "root" and 0 or orbitDataSearch.from)
-		if fromId ~= nodeId or orbitDataSearch.to ~= tonumber(nodeIdOut) then
-			printf("Incorrect edge for " .. nodeId .. " " .. nodeIdOut )
-			printf(fromId.. " => " .. orbitDataSearch.to .. " = " .. edgeIndex .. " " .. index .. " " .. nodeInCount)
-			return
-		end
-
-		-- skip nodes that are not active
-		if data.nodes[nodeIdOut] and data.nodes[nodeIdOut].id == null then
-			printf("Ignoring Out NodeId " .. nodeIdOut)
+		-- Skip nodes that GGG marks as inactive.
+		if targetNode.id == null then
 			goto nextOrbit
 		end
 
-		-- TODO: minimal check
+		local orbitDataSearch = connectionByTarget[tostring(nodeIdOut)]
+		if orbitDataSearch == nil and node.edges and data.edges then
+			local edgeIndex = node.edges[nodeInCount + index] + 1
+			orbitDataSearch = data.edges[edgeIndex]
+		end
+
+		-- Most links are straight. GGG only supplies metadata for the
+		-- connections that need a specific orbit/arc.
 		local nodeOrbit = 0
-		if orbitDataSearch.orbit ~= nil then
+		if orbitDataSearch and orbitDataSearch.orbit ~= nil then
 			if orbitDataSearch.orbit == 0 and not orbitDataSearch.orbitX and not orbitDataSearch.orbitY then
 				nodeOrbit = 0x7FFFFFFF
-			else
-				nodeOrbit = (orbitDataSearch.orbit + 1) * arcDirection(node, data.nodes[nodeIdOut], orbitDataSearch)
+			elseif orbitDataSearch.orbitX and orbitDataSearch.orbitY then
+				nodeOrbit = (orbitDataSearch.orbit + 1) * arcDirection(node, targetNode, orbitDataSearch)
 			end
 		end
 
@@ -967,5 +977,58 @@ end
 out:write('return ')
 writeLuaTable(out, tree, 1)
 out:close()
+
+-- Activate the generated tree only after tree.lua and all referenced assets
+-- have been written successfully. Existing builds keep their original version.
+local gameVersionsPath = basePath .. "../GameVersions.lua"
+local versionsFile, versionsErr = io.open(gameVersionsPath, "r")
+if versionsFile == nil then
+	printf("Tree generated, but could not open GameVersions.lua for activation")
+	printf(versionsErr)
+	return
+end
+
+local versionsContent = versionsFile:read("*a")
+versionsFile:close()
+
+if not versionsContent:find('"1_0"', 1, true) then
+	local listNeedle = 'treeVersionList = { "0_1", "0_2", "0_3", "0_4", "0_5" }'
+	local listReplacement = 'treeVersionList = { "0_1", "0_2", "0_3", "0_4", "0_5", "1_0" }'
+	local entryNeedle = '\t["0_5"] = {\n\t\tdisplay = "0_5",\n\t\tnum = 0.5,\n\t},'
+	local entryReplacement = entryNeedle .. '\n\t["1_0"] = {\n\t\tdisplay = "1.0.0",\n\t\tnum = 1.0,\n\t},'
+
+	local listStart, listEnd = versionsContent:find(listNeedle, 1, true)
+	local entryStart, entryEnd = versionsContent:find(entryNeedle, 1, true)
+	if not listStart or not entryStart then
+		printf("Tree generated, but GameVersions.lua did not match the expected layout.")
+		printf("Add 1_0 to treeVersionList and add treeVersions['1_0'] = { display = '1.0.0', num = 1.0 } manually.")
+		return
+	end
+
+	versionsContent = versionsContent:sub(1, listStart - 1) .. listReplacement .. versionsContent:sub(listEnd + 1)
+	entryStart, entryEnd = versionsContent:find(entryNeedle, 1, true)
+	versionsContent = versionsContent:sub(1, entryStart - 1) .. entryReplacement .. versionsContent:sub(entryEnd + 1)
+
+	local tempPath = gameVersionsPath .. ".tmp"
+	local tempFile, tempErr = io.open(tempPath, "w")
+	if tempFile == nil then
+		printf("Tree generated, but could not write GameVersions.lua")
+		printf(tempErr)
+		return
+	end
+	tempFile:write(versionsContent)
+	tempFile:close()
+
+	os.remove(gameVersionsPath)
+	local renamed, renameErr = os.rename(tempPath, gameVersionsPath)
+	if not renamed then
+		printf("Tree generated, but could not activate version 1.0.0")
+		printf(renameErr)
+		return
+	end
+	print("Activated passive tree version 1.0.0. Restart Path of Building to load it.")
+else
+	print("Passive tree version 1.0.0 is already registered.")
+end
 
 print("Done")
