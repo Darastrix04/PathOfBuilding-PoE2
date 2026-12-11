@@ -268,7 +268,7 @@ for id, node in pairsSortByKey(data.nodes) do
 		["group"] = node.group,
 		["orbit"] = node.orbit,
 		["skill"] = nodeId,
-		["stringId"] = node.id,
+		["stringId"] = type(node.id) == "string" and node.id or nil,
 		["orbitIndex"] = node.orbitIndex,
 		["isBlighted"] = node.isBlighted,
 		["isMultipleChoiceVariant"] = node.isMultipleChoiceVariant,
