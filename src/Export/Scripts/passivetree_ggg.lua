@@ -3,6 +3,9 @@ local version = "1_0"
 local path = basePath .. version .. "/"
 local fileTree = path .. "tree.lua"
 
+-- Ensure the versioned output directory exists before copying atlases or writing tree.lua.
+MakeDir(path)
+
 -- Copy data.json and the assets folder from the pinned GGG export release
 -- https://github.com/grindinggear/poe2-skilltree-export/tree/1.0.0
 -- into TreeData before running this script. The helper script
@@ -759,13 +762,25 @@ if not versionsContent:find('"1_0"', 1, true) then
 	tempFile:write(versionsContent)
 	tempFile:close()
 
-	os.remove(gameVersionsPath)
+	local backupPath = gameVersionsPath .. ".previous"
+	os.remove(backupPath)
+	local backedUp, backupErr = os.rename(gameVersionsPath, backupPath)
+	if not backedUp then
+		os.remove(tempPath)
+		printf("Tree generated, but could not safely replace GameVersions.lua")
+		printf(backupErr)
+		return
+	end
+
 	local renamed, renameErr = os.rename(tempPath, gameVersionsPath)
 	if not renamed then
+		os.rename(backupPath, gameVersionsPath)
+		os.remove(tempPath)
 		printf("Tree generated, but could not activate version 1.0.0")
 		printf(renameErr)
 		return
 	end
+	os.remove(backupPath)
 	print("Activated passive tree version 1.0.0. Restart Path of Building to load it.")
 else
 	print("Passive tree version 1.0.0 is already registered.")
