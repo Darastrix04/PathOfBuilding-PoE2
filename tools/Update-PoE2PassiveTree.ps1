@@ -67,11 +67,14 @@ $StagedAssets = Join-Path $TreeDataPath 'assets.new'
 $BackupData = Join-Path $TreeDataPath 'data.json.previous'
 $BackupAssets = Join-Path $TreeDataPath 'assets.previous'
 
-foreach ($Path in @($StagedData, $StagedAssets, $BackupData, $BackupAssets)) {
+foreach ($Path in @($StagedData, $StagedAssets)) {
     if (Test-Path $Path) {
         if ((Get-Item $Path).PSIsContainer) { Remove-Item $Path -Recurse -Force }
         else { Remove-Item $Path -Force }
     }
+}
+if ((Test-Path $BackupData) -or (Test-Path $BackupAssets)) {
+    throw "A previous update backup exists under $TreeDataPath. Inspect it before retrying; the script will not delete recovery files."
 }
 Copy-Item -LiteralPath $DataPath -Destination $StagedData
 Copy-Item -LiteralPath $AssetsPath -Destination $StagedAssets -Recurse
@@ -83,8 +86,6 @@ try {
     if ($HadAssets) { Move-Item (Join-Path $TreeDataPath 'assets') $BackupAssets }
     Move-Item $StagedData (Join-Path $TreeDataPath 'data.json')
     Move-Item $StagedAssets (Join-Path $TreeDataPath 'assets')
-    if (Test-Path $BackupData) { Remove-Item $BackupData -Force }
-    if (Test-Path $BackupAssets) { Remove-Item $BackupAssets -Recurse -Force }
 }
 catch {
     if (Test-Path (Join-Path $TreeDataPath 'data.json')) { Remove-Item (Join-Path $TreeDataPath 'data.json') -Force }
@@ -93,6 +94,11 @@ catch {
     if ($HadAssets -and (Test-Path $BackupAssets)) { Move-Item $BackupAssets (Join-Path $TreeDataPath 'assets') }
     throw
 }
+
+# Cleanup is deliberately outside the rollback transaction: failure to delete
+# an old backup must never remove the newly installed, validated export.
+if (Test-Path $BackupData) { Remove-Item $BackupData -Force -ErrorAction SilentlyContinue }
+if (Test-Path $BackupAssets) { Remove-Item $BackupAssets -Recurse -Force -ErrorAction SilentlyContinue }
 
 Write-Host ''
 Write-Host "GGG export $ExportVersion is staged successfully."
