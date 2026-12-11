@@ -28,7 +28,7 @@ if (-not (Test-Path $DataPath -PathType Leaf)) { throw 'The GGG export is missin
 if (-not (Test-Path $AssetsPath -PathType Container)) { throw 'The GGG export is missing its assets folder.' }
 
 $TreeData = Get-Content -LiteralPath $DataPath -Raw | ConvertFrom-Json
-$NodeCount = $TreeData.nodes.PSObject.Properties.Count
+$NodeCount = @($TreeData.nodes.PSObject.Properties).Count
 if ($TreeData.tree -ne 'Default' -or $NodeCount -lt 1000) {
     throw "Unexpected GGG tree data. Tree='$($TreeData.tree)', node count=$NodeCount."
 }
