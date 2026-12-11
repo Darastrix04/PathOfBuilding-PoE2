@@ -204,8 +204,10 @@ for i,class in ipairs(data.classes) do
 	}
 
 	for indexAscendancy, ascendancy in ipairs(class.ascendancies) do
-		if not ascendancy.name then
-			print("Skipping ascendancy with id " .. ascendancy.id .. " because it has no name")
+		-- dkjson represents JSON null with a sentinel value, which is truthy in Lua.
+		-- Only create selectable ascendancies when GGG supplies a real name.
+		if type(ascendancy.name) ~= "string" or ascendancy.name == "" then
+			print("Skipping unnamed ascendancy entry " .. tostring(ascendancy.id) .. " for class " .. class.name)
 			goto nextAscendancy
 		end
 		local imageName = "class" .. class.name .. ":Class" .. indexAscendancy
